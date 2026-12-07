@@ -164,7 +164,9 @@
   .matrix .price-group th { background:var(--teal-50); color:var(--teal-700); text-align:left; }
   .transport-matrix .plant-start { border-inline-start:2px solid #aebfc8 }
     .transport-matrix thead tr:last-child th, .transport-matrix thead th[rowspan] { border-bottom:2px solid #aebfc8 }
-  </style>
+  .settings .vat-options{flex-wrap:wrap;margin-bottom:14px}.settings-grid,.factor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.factor-grid{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}.settings .btn.text{margin-top:12px}.load-settings{border-collapse:collapse;width:100%;max-width:680px}.load-settings th,.load-settings td,.route-setting{padding:9px;text-align:left;border-bottom:1px solid var(--line-soft)}.load-settings input[type=number]{max-width:150px}.route-setting{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.route-setting small{display:block;color:var(--muted)}.route-setting .field .input{margin-top:4px}
+    .tabs{flex-wrap:wrap}.delivery-client details summary{color:var(--teal-700);cursor:pointer}
+    </style>
 </head>
 <body>
   <div id="app"></div>
@@ -180,14 +182,14 @@
   const TARIFF_PERIOD = "декабрь 2026";
   const STORAGE_KEY = "crystalink.project-prices.tz-local.v2";
   const FORMATS = ["3210 × 2250 мм", "3210 × 2550 мм", "3210 × 6000 мм", "6000 × 3210 мм"];
-  const THICKNESS = ["4", "6", "8", "10", "12"];
+  const THICKNESS = ["4", "5", "6", "8", "10", "12"];
   const STATUSES = ["Новое", "На согласовании", "На доработку", "Утверждено", "Архив"];
   const PACKAGING_DEFAULT = 5000;
   const PLANT_DEFAULT = "Агидель";
-  const LOAD_DEFAULT = { truck: 2000, jumbo: 2400, rail: 1500 };
 
   const priceMatrix = (vat, net) => ({ vat, net });
   const products = {
+    "Прозрачное стекло": {type:"Прозрачное",glass:"Прозрачное",thickness:"4",prices:priceMatrix({}, {})},
     "Comfort silver 11": { type: "Comfort", glass: "Солнцезащитное", thickness: "6", prices: priceMatrix({ 4: 1190, 6: 1455, 8: 1760, 10: 2120, 12: 2585 }, { 4: 1005, 6: 1220, 8: 1495, 10: 1830, 12: 2270 }) },
     "Comfort green 40": { type: "Comfort", glass: "Солнцезащитное", thickness: "6", prices: priceMatrix({ 4: 1190, 6: 1455, 8: 1760, 10: 2120, 12: 2585 }, { 4: 1005, 6: 1220, 8: 1495, 10: 1830, 12: 2270 }) },
     "Comfort blue 20": { type: "Comfort", glass: "Солнцезащитное", thickness: "6", prices: priceMatrix({ 4: 910, 6: 1170, 8: 1475, 10: 1835, 12: 2305 }, { 4: 770, 6: 985, 8: 1265, 10: 1595, 12: 2035 }) },
@@ -212,28 +214,14 @@
     "ru-net": { market: "Прайс Салаватстекло", withVat: false, vatLabel: "без НДС", source: "Прайс без НДС с 24.11.2025" },
   };
   const managers = { orlova: "Орлова", sokolov: "Соколов" };
-  const transportLabels = { truck: "Фура", jumbo: "Джамбо", rail: "Железная дорога" };
-
-  const logisticsCatalog = {
-    plantDefault: PLANT_DEFAULT,
-    packagingDefault: PACKAGING_DEFAULT,
-    loadDefault: LOAD_DEFAULT,
-    auto: [
-      { place: "Екатеринбург", country: "РФ", plants: { Волга: { km: 1450, truck: 124000, jumbo: 217500 }, Каспий: { km: 2728, truck: 191526, jumbo: null }, Агидель: { km: 699, truck: 65574, jumbo: 99227 } } },
-      { place: "Тюмень", country: "РФ", plants: { Волга: { km: 1889, truck: 151120, jumbo: null }, Каспий: { km: null, truck: 222975, jumbo: null }, Агидель: { km: 1041, truck: 97500, jumbo: 145399 } } },
-      { place: "Пермь", country: "РФ", plants: { Волга: { km: 1344, truck: 110746, jumbo: 201600 }, Каспий: { km: 2654, truck: 224027, jumbo: null }, Агидель: { km: 642, truck: 53055, jumbo: 88669 } } },
-      { place: "Москва", country: "РФ", plants: { Волга: { km: 900, truck: 76500, jumbo: 120601 }, Каспий: { km: 1800, truck: 136422, jumbo: 208181 }, Агидель: { km: 1524, truck: 100000, jumbo: 133333 } } },
-      { place: "Казань", country: "РФ", plants: { Волга: { km: 679, truck: 57715, jumbo: 87089 }, Каспий: { km: 1900, truck: 143491, jumbo: 211031 }, Агидель: { km: 698, truck: 50451, jumbo: 91874 } } },
-      { place: "Челябинск", country: "РФ", plants: { Волга: { km: 1340, truck: 107200, jumbo: 201000 }, Каспий: { km: 2620, truck: 191526, jumbo: 277815 }, Агидель: { km: 568, truck: 54167, jumbo: 83150 } } },
-      { place: "Уфа", country: "РФ", plants: { Волга: { km: 910, truck: 77350, jumbo: 136500 }, Каспий: { km: 2100, truck: 147844, jumbo: null }, Агидель: { km: 163, truck: 23115, jumbo: 33460 } } },
-      { place: "Самара", country: "РФ", plants: { Волга: { km: 505, truck: 42925, jumbo: 64386 }, Каспий: { km: 1710, truck: 133961, jumbo: 190731 }, Агидель: { km: 609, truck: 62500, jumbo: 82992 } } },
-    ],
-    rail: [
-      { station: "Екатеринбург тов", road: "СВЕР", plants: { Волга: { km: null, tariff: null }, Каспий: { km: 2712, tariff: 254818 }, Агидель: { km: null, tariff: null } } },
-      { station: "Пермь 2", road: "СВЕР", plants: { Волга: { km: 1384, tariff: 196981 }, Каспий: { km: 2543, tariff: 242264 }, Агидель: { km: null, tariff: null } } },
-      { station: "Тюмень", road: "СВЕР", plants: { Волга: { km: null, tariff: null }, Каспий: { km: 3024, tariff: 272533 }, Агидель: { km: null, tariff: null } } },
-    ],
-  };
+  const transportLabels = {truck:"Тарное авто", loose:"Бестарное авто", jumbo:"Джамбо авто", rail:"ЖД", railJumbo:"ЖД-джамбо", pickup:"Самовывоз"};
+  const isRail = mode => mode === "rail" || mode === "railJumbo";
+  const plants = ["Волга","Каспий","Агидель"];
+  const defaults = {vatPercent:22,glass:350, packaging:20, coating:100,
+    factors:{"4":1,"5":1.25,"6":1.5,"8":2,"10":2.5,"12":3},
+    loads:{truck:2200,loose:2200,jumbo:2300,rail:6850,railJumbo:null},
+    packed:{truck:true,loose:false,jumbo:false,rail:true,railJumbo:false,pickup:false}};
+  const params = record => record.economics || defaults;
 
   function seedClients() {
     return {
@@ -287,7 +275,7 @@
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   const arg = (value) => encodeURIComponent(String(value ?? ""));
   const readArg = (node) => decodeURIComponent(node?.dataset?.arg || "");
-  const money = (value) => Number.isFinite(Number(value))
+  const money = (value) => value != null && Number.isFinite(Number(value))
     ? new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value))
     : "—";
   const qty = (value) => Number.isFinite(Number(value))
@@ -311,11 +299,11 @@
     if (!product || !list) return null;
     const thick = String(thickness || product.thickness || "6");
     const map = list.withVat ? product.prices.vat : product.prices.net;
-    return map[thick] ?? map["6"] ?? null;
+    return map[thick] ?? null;
   };
-  const netOf = (gross, withVat) => {
+  const netOf = (gross, withVat, vatPercent) => {
     if (gross == null || !Number.isFinite(Number(gross))) return null;
-    return withVat ? Number(gross) / VAT : Number(gross);
+    return withVat ? Number(gross) / (1 + vatPercent/100) : Number(gross);
   };
   const objectById = (id) => objects.find((item) => item.id === id);
   const branchOf = (clientName, pointId) => (clients[clientName]?.branches || []).find((item) => item.id === pointId);
@@ -331,7 +319,7 @@
   }
 
   function deliveryPlace(name, delivery) {
-    return delivery?.mode === "rail" ? (delivery.place || "") : clientCity(name);
+    return isRail(delivery?.mode) ? (delivery.place || "") : clientCity(name);
   }
 
   function defaultDelivery(clientName) {
@@ -341,81 +329,25 @@
     return { mode: "rail", pointId: station ? station.id : "", place: station?.label || clientCity(clientName), plant: PLANT_DEFAULT, packaging: PACKAGING_DEFAULT };
   }
 
-  function logisticsPlace(placeName) {
-    const needle = lower(placeName);
-    return logisticsCatalog.auto.find((row) => lower(row.place) === needle || needle.includes(lower(row.place)) || lower(row.place).includes(needle));
+  function routeKey(name, delivery) {
+    return JSON.stringify([delivery.mode,delivery?.selectedPlant || clients[name]?.plant || "",lower(deliveryPlace(name,delivery))]);
   }
-
-  function logisticsStation(placeName) {
-    const needle = lower(placeName);
-    return logisticsCatalog.rail.find((row) => lower(row.station) === needle || needle.includes(lower(row.station)) || lower(row.station).includes(needle));
-  }
-
-  function tariffLookup(clientName, delivery) {
+  function tariffLookup(clientName, delivery, catalogOnly=false) {
     const mode = delivery?.mode || "truck";
+    if (mode === "pickup") return {tariff:0};
     const plant = delivery?.selectedPlant || clients[clientName]?.plant;
-    if (!plant) return {missing:true, reason:"У клиента не указана площадка отгрузки", short:"Нет площадки"};
-    const place = deliveryPlace(clientName, delivery);
-    const modeName = transportLabels[mode] || "транспорт не выбран";
-    if (!place) {
-      return { missing: true, reason: `${clientName}: нет города доставки`, short: "нет города", place: "", mode: modeName, plant };
-    }
-    if (mode === "rail") {
-      const row = logisticsStation(place);
-      const tariff = row?.plants?.[plant]?.tariff;
-      if (tariff == null) {
-        return { missing: true, reason: `Нет ж/д тарифа: ${place}, завод ${plant}, ${TARIFF_PERIOD}`, short: `нет тарифа, ${place}`, place, mode: modeName, plant };
-      }
-      return { missing: false, tariff, load: LOAD_DEFAULT.rail, period: TARIFF_PERIOD, unit: "₽ за рейс без НДС", point: place, place, mode: modeName, plant };
-    }
-    const row = logisticsPlace(place);
-    const tariff = row?.plants?.[plant]?.[mode];
-    if (tariff == null) {
-      return { missing: true, reason: `Нет автотарифа: ${modeName}, ${place}, завод ${plant}, ${TARIFF_PERIOD}`, short: `нет тарифа, ${place}`, place, mode: modeName, plant };
-    }
-    return {
-      missing: false,
-      tariff,
-      load: LOAD_DEFAULT[mode] || LOAD_DEFAULT.truck,
-      period: TARIFF_PERIOD,
-      unit: "₽ за рейс без НДС",
-      point: place,
-      place,
-      mode: modeName,
-      plant,
-      km: row?.plants?.[plant]?.km ?? null,
-    };
-  }
-
-  function lineTotal(line, record, clientName) {
-    const delivery = record.deliveries[clientName] || defaultDelivery(clientName);
-    const packaging = numOrNull(delivery.packaging) ?? PACKAGING_DEFAULT;
-    const area = numOrNull(line.area) || 0;
-    const costM2 = basisOf(line, record).net;
-    const logistics = deliveryResult(tariffLookup(clientName, delivery));
-    if (costM2 == null || !logistics.ok) {
-      return { ok: false, costM2, area, packaging, logistics, total: null, perM2: null, reason: logistics.short || logistics.reason || "нет данных" };
-    }
-    const total = costM2 * area + packaging + logistics.tariff;
-    return { ok: true, costM2, area, packaging, logistics, total, perM2: area ? total / area : null };
-  }
-
-  function deliveryResult(spec) {
-    if (!spec || spec.missing) return { ok: false, reason: spec?.reason || "Нет записи тарифа", short: spec?.short || "нет тарифа" };
-    if (spec.tariff == null) return { ok: false, reason: "Нет тарифа на точку, транспорт и период", short: "нет тарифа" };
-    if (spec.load == null) return { ok: false, reason: "Нет загрузки рейса", short: "нет загрузки рейса" };
-    if (Number(spec.load) === 0) return { ok: false, reason: "Загрузка рейса равна нулю", short: "загрузка рейса равна нулю" };
-    return {
-      ok: true,
-      perM2: Number(spec.tariff) / Number(spec.load),
-      explicitZero: Number(spec.tariff) === 0,
-      tariff: Number(spec.tariff),
-      load: Number(spec.load),
-      period: spec.period,
-      unit: spec.unit,
-      point: spec.point,
-      mode: spec.mode,
-    };
+    const point = lower(deliveryPlace(clientName, delivery));
+    const custom = delivery?.routeRates?.[routeKey(clientName,delivery || {})];
+    if (!catalogOnly && point && plant && custom != null) return {tariff:custom,custom:true};
+    const rail = isRail(mode);
+    const rows = rail ? [...transportSheets.rail,...transportSheets.export] : transportSheets.auto;
+    const matches = rows.filter(row => lower(row[0]) === point);
+    const index = plants.indexOf(plant);
+    if (matches.length !== 1 || index < 0) return {missing:true, reason:matches.length > 1 ? "Неоднозначный маршрут" : "Нет маршрута или площадки"};
+    const column = 2 + index * (rail ? 2 : 3) + (mode === "jumbo" ? 2 : 1);
+    const tariff = matches[0][column];
+    if (!(typeof tariff === "number" && tariff > 0)) return {missing:true,reason:"Тариф не подтверждён"};
+    return {tariff};
   }
 
   function publishedPrice(productName, listId, thickness) {
@@ -680,12 +612,12 @@
   }
   function offerNet(line, record) {
     if (line.frozenNet != null && (record.status === "Утверждено" || displayStatus(record) === "Архив")) return line.frozenNet;
-    return netOf(numOrNull(line.price), listOf(record).withVat);
+    return netOf(numOrNull(line.price), listOf(record).withVat, params(record).vatPercent ?? 22);
   }
   function basisOf(line, record) {
     const approved = numOrNull(line.approved);
     if (approved != null && approved > 0) {
-      return { kind: "утверждённая цена", gross: approved, net: netOf(approved, listOf(record).withVat) };
+      return { kind: "утверждённая цена", gross: approved, net: netOf(approved, listOf(record).withVat, params(record).vatPercent ?? 22) };
     }
     return { kind: "предложение менеджера", gross: numOrNull(line.price), net: offerNet(line, record) };
   }
@@ -784,6 +716,7 @@
       if (ui.tab === "prices-vat" || ui.tab === "prices") return pricesPage(true);
       if (ui.tab === "prices-net") return pricesPage(false);
       if (ui.tab === "logistics") return logisticsPage();
+      if (ui.tab === "economics") return economicsSettings();
       return registryPage();
     }
     if (ui.page === "editor") return documentPage(ui.editing, true);
@@ -834,6 +767,7 @@
       <button class="tab ${ui.tab === "agreements" ? "active" : ""}" data-action="tab" data-arg="agreements">Согласования</button>
       <button class="tab ${["prices","prices-vat","prices-net"].includes(ui.tab) ? "active" : ""}" data-action="tab" data-arg="prices">Базовые прайсы</button>
       <button class="tab ${ui.tab === "logistics" ? "active" : ""}" data-action="tab" data-arg="logistics">Логистика</button>
+      <button class="tab ${ui.tab === "economics" ? "active" : ""}" data-action="tab" data-arg="economics">Параметры расчёта</button>
     </div>`;
   }
 
@@ -857,7 +791,7 @@
         <button class="btn small" data-action="tab" data-arg="prices-net" aria-pressed="${!withVat}">Без НДС</button>
       </div><span class="card-extra">толщина 4–12 мм</span></div>
       <div class="card-body"><div class="table-wrap"><table class="data-table matrix"><thead><tr><th>Продукт</th>${THICKNESS.map((thick) => `<th>${esc(thick)} мм</th>`).join("")}</tr></thead>${groups}</table></div>
-      <p class="mini">Цены из PDF от 24.11.2025. В расчёте позиции берётся цена выбранной толщины, затем к сумме добавляются тара и логистика из вкладки «Логистика».</p></div></section>`;
+      <p class="mini">Цены из PDF от 24.11.2025.</p></div></section>`;
   }
 
   const transportSheets = {
@@ -1592,7 +1526,7 @@
           ["девелопер", "девелопер"],
           ["инжиниринговая компания", "инжиниринговая компания"],
         ], ui.clientDraft?.type || (clients[parent]?.type || "переработчик стекла"))}</select>`)}
-        ${field("Площадка отгрузки", `<select id="new-client-plant" class="select">${options([["","Не указана"], ...Object.keys(logisticsCatalog.auto[0].plants).map(p=>[p,p])], clients[parent]?.plant || "")}</select>`)}
+        ${field("Площадка отгрузки", `<select id="new-client-plant" class="select">${options([["","Не указана"], ...plants.map(p=>[p,p])], clients[parent]?.plant || "")}</select>`)}
         ${field("Город", `<input id="new-client-city" class="input" list="logistics-cities" value="${esc(ui.clientDraft?.city || "")}" placeholder="Екатеринбург">${datalistCities()}`)}
       </div>
       ${parent ? `<p class="mini">Филиал будет подвязан к клиенту «${esc(parent)}».</p>` : ""}
@@ -1604,7 +1538,7 @@
   }
 
   function datalistCities() {
-    return `<datalist id="logistics-cities">${logisticsCatalog.auto.map((row) => `<option value="${esc(row.place)}"></option>`).join("")}</datalist>`;
+    return `<datalist id="logistics-cities">${[...new Set(transportSheets.auto.map(row=>row[0]))].map(place => `<option value="${esc(place)}"></option>`).join("")}</datalist>`;
   }
 
   function clientPage() {
@@ -1741,17 +1675,24 @@
       if (delivery.packaging == null) delivery.packaging = PACKAGING_DEFAULT;
       const place = deliveryPlace(name, delivery);
       const points = Object.values(clients).filter(c => c === clients[name] || c.parent === name)
-        .flatMap(c => c.branches || []).filter(b => b.kind === (delivery.mode === "rail" ? "station" : "city"));
-      const pointLabel = delivery.mode === "rail" ? "Станция доставки" : "Город доставки";
+        .flatMap(c => c.branches || []).filter(b => b.kind === (isRail(delivery.mode) ? "station" : "city"));
+      const pointLabel = isRail(delivery.mode) ? "Станция доставки" : "Город доставки";
       const plant = delivery.selectedPlant || clients[name]?.plant || "";
       const choosePlant = (editable || canDecide()) && !["Утверждено", "Архив"].includes(displayStatus(record));
-      const plantLabel = choosePlant ? `<label class="field">Площадка отгрузки<select class="select" data-shipping-plant="${esc(name)}">${options([["","Выберите площадку"], ...Object.keys(logisticsCatalog.auto[0].plants).map(p=>[p,p])], plant)}</select></label>` : `<small class="muted">Площадка отгрузки · ${esc(plant || "Не указана")}</small>`;
-      const point = editable && delivery.mode === "rail" ? `<label class="field">${pointLabel}<select class="select" data-place="${esc(name)}">${options([["","Выберите точку"], ...points.map(b=>[b.label,b.label])], delivery.place)}</select></label>` : `<span>${pointLabel}: ${esc(place || "Не указан")}</span>`;
+      const plantLabel = choosePlant ? `<label class="field">Площадка отгрузки<select class="select" data-shipping-plant="${esc(name)}">${options([["","Выберите площадку"], ...plants.map(p=>[p,p])], plant)}</select></label>` : `<small class="muted">Площадка отгрузки · ${esc(plant || "Не указана")}</small>`;
+      const point = editable && isRail(delivery.mode) ? `<label class="field">${pointLabel}<select class="select" data-place="${esc(name)}">${options([["","Выберите точку"], ...points.map(b=>[b.label,b.label])], delivery.place)}</select></label>` : `<span>${pointLabel}: ${esc(place || "Не указан")}</span>`;
       const chip = `<span class="chip">${esc(name)}${editable ? `<button type="button" data-action="remove-client" data-arg="${arg(name)}" aria-label="Убрать ${esc(name)}">×</button>` : ""}</span>`;
       const transport = editable
-        ? `<label class="field">Транспорт<select class="select" data-delivery-mode="${esc(name)}">${options([["truck","Фура"],["jumbo","Джамбо"],["rail","Железная дорога"]], delivery.mode)}</select></label>`
+        ? `<label class="field">Транспорт<select class="select" data-delivery-mode="${esc(name)}">${options(Object.entries(transportLabels), delivery.mode)}</select></label>`
         : `<span>${esc(transportLabels[delivery.mode] || "—")}</span>`;
-      return `<div class="delivery-row"><div class="delivery-client">${chip}${point}</div>${transport}${plantLabel}</div>`;
+      const spec=tariffLookup(name,delivery);
+      const rateText=spec.missing?"Проверить тариф":`Тариф · ${money(spec.tariff)} ₽`;
+      const routeFold="rate-"+name;
+      const shortcut=delivery.mode==="pickup"?"":`<details data-fold="${esc(routeFold)}" ${foldOpen(routeFold,false)?"open":""}><summary>${rateText}</summary>
+        <label class="field">Тариф без НДС, ₽ за рейс<input id="route-${esc(name)}" class="input" type="number" step="any" min="0" data-route-rate="${esc(name)}" value="${spec.tariff ?? ""}" ${ui.page==="editor" && place && plant?"":"readonly"}></label>
+        <small>${spec.custom?"Для этого согласования":spec.missing?esc(spec.reason):"Из справочника"}</small>
+        ${spec.custom && ui.page==="editor"?`<button class="btn text" data-action="restore-rate" data-arg="${arg(name)}">Вернуть из справочника</button>`:""}</details>`;
+      return `<div class="delivery-row"><div class="delivery-client">${chip}${point}${shortcut}</div>${transport}${plantLabel}</div>`;
     }).join("");
     return `<div class="delivery-list">${rows}</div>`;
   }
@@ -1761,7 +1702,7 @@
     const active = activeLine(record);
     const showApproved = canSetPrice() || record.lines.some((line) => String(line.approved || "").trim());
     const editApproved = canSetPrice() && !editable && displayStatus(record) !== "Архив";
-    const headers = ["Вид продукции", "Продукт", "Толщина", "Формат листа", "Себестоимость без НДС, ₽/м²", "Объём, м²", "Предложение", "Предложение без НДС, ₽/м²"];
+    const headers = ["Вид продукции", "Продукт", "Толщина", "Формат листа", "Покрытие", "Объём, м²", "Предложение", "Предложение без НДС, ₽/м²"];
     if (showApproved) headers.push("Утверждённая цена");
     headers.push("");
     const rows = record.lines.map((line) => {
@@ -1786,7 +1727,9 @@
       const approvedCell = !showApproved ? "" : `<td>${editApproved
         ? `<input id="approved-${esc(line.id)}" class="input" data-approved="${esc(line.id)}" inputmode="decimal" value="${esc(line.approved || "")}" placeholder="Цена руководителя">`
         : (line.approved ? money(line.approved) : "—")}</td>`;
-      const costCell = editable ? `<input class="input" type="number" min="0" step="0.01" aria-label="Производственная себестоимость" data-cost="${esc(line.id)}" value="${esc(line.productionCost ?? "")}">` : (line.productionCost == null ? "—" : money(line.productionCost));
+      const coated = hasCoating(line);
+      const costCell = `<input type="checkbox" aria-label="Стекло с покрытием" data-coated="${esc(line.id)}" ${coated?"checked":""} ${editable?"":"disabled"}>`;
+
       const analogs = offerHistory.filter(o=>o.product === line.product && (!managerId() || o.owner === managerId()));
       const history = editable ? `<details class="mini"><summary>Аналоги из истории (${analogs.length})</summary>${analogs.map(o=>`<p>${esc(o.client)} · ${esc(o.date)} · ${money(o.offered)} ₽/м²</p>`).join("") || "Нет предложений по этому продукту"}</details>` : "";
       const remove = editable && record.lines.length > 1 ? `<button class="link" data-action="remove-line" data-arg="${arg(line.id)}">Удалить</button>` : "";
@@ -1809,15 +1752,46 @@
     return { avg, count: values.length, region, text: money(avg), note: `${values.length} набл.` };
   }
 
-  function economyOf(line, record, clientName) {
-    const calc = lineTotal(line, record, clientName);
-    const production = numOrNull(line.productionCost);
-    const logisticsPerM2 = calc.logistics && calc.logistics.ok ? calc.logistics.perM2 : null;
-    const packPerM2 = calc.area > 0 && calc.packaging != null ? calc.packaging / calc.area : null;
-    const fca = calc.costM2 != null && logisticsPerM2 != null ? calc.costM2 - logisticsPerM2 : null;
-    const cost = production > 0 && packPerM2 != null ? production + packPerM2 : null;
-    const profit = cost != null && fca != null ? fca - cost : null;
-    return {...calc, cost, profit, logisticsPerM2, packPerM2, fca, margin: profit == null ? null : profit / cost};
+  function hasCoating(line) {
+    return line.coated ?? !["Ultraview R","Прозрачное стекло"].includes(line.product);
+  }
+  function economyOf(line, record, name) {
+    const settings = params(record);
+    const delivery = record.deliveries[name] || defaultDelivery(name);
+    const mode = delivery.mode;
+    const k = settings.factors[line.thickness];
+    const spec = tariffLookup(name, delivery);
+    const load = settings.loads[mode] / k;
+    const freight = mode === "pickup" ? 0 : !spec.missing && load > 0 ? spec.tariff / load : null;
+    const coated = hasCoating(line);
+    const production = settings.glass*k + (settings.packed[mode] ? settings.packaging*k : 0) + (coated ? settings.coating : 0);
+    const price = basisOf(line, record).net;
+    const area = numOrNull(line.area) || 0;
+    const cost = freight == null ? null : production + freight;
+    const profit = cost == null || price == null ? null : price-cost;
+    return {area,cost,profit, revenue:price == null ? null : price*area,
+      margin:profit == null || !(cost>0) ? null : profit/cost,
+      fca:freight == null || price == null ? null : price-freight,
+      logistics:{ok:freight!=null,perM2:freight,load:mode==="pickup"?null:load,tariff:spec.tariff,unit:"₽ без НДС",reason:spec.reason || "Укажите загрузку"}};
+  }
+
+  function economicsSettings() {
+    const m=state.economicDefaults || defaults;
+    const editable=canManage() || canDecide();
+    const tab = ui.settingsTab || "cost";
+    const fieldNumber=(label,key,value)=>`<label class="field">${label}<input id="param-${key}" class="input" type="number" step="any" min="0" data-param="${key}" value="${value ?? ""}" ${editable?"":"readonly"}></label>`;
+    const body = [];
+    if (tab==="cost") {
+      body.push(`<div class="settings-grid">${fieldNumber("Стекло 4 мм, ₽/м²","glass",m.glass)}${fieldNumber("Тара для 4 мм, ₽/м²","packaging",m.packaging)}${fieldNumber("Покрытие, ₽/м²","coating",m.coating)}${fieldNumber("НДС для прайса с НДС, %","vatPercent",m.vatPercent ?? 22)}</div>`);
+      body.push(`<h3>Коэффициенты толщины</h3><div class="factor-grid">${THICKNESS.map(t=>fieldNumber(t+" мм","factors."+t,m.factors[t])).join("")}</div>`);
+    } else if (tab==="load") {
+      body.push(`<table class="load-settings"><thead><tr><th>Отгрузка</th><th>Загрузка для 4 мм, м²</th><th>С тарой</th></tr></thead><tbody>${Object.entries(transportLabels).map(([key,title])=>`<tr><th scope="row">${title}</th><td>${key==="pickup"?"—":`<input id="param-loads.${key}" aria-label="Загрузка: ${title}" class="input" type="number" min="0" step="any" placeholder="Не задана" data-param="loads.${key}" value="${m.loads[key] ?? ""}" ${editable?"":"readonly"}>`}</td><td><input aria-label="С тарой: ${title}" type="checkbox" data-pack="${key}" ${m.packed[key]?"checked":""} ${editable?"":"disabled"}></td></tr>`).join("")}</tbody></table>`);
+    }
+    const tabs={cost:"Стекло и тара",load:"Отгрузка"};
+    return `${crumbs(["Согласование проектных цен","Параметры расчёта"])}${pageHead("Параметры расчёта","Новые согласования получают действующие ставки и нормы при создании.", "")}
+      ${sectionTabs()}<section class="card settings"><div class="card-body">
+      <div class="vat-options" role="group" aria-label="Раздел параметров">${Object.entries(tabs).map(([key,label])=>`<button class="btn small" aria-pressed="${tab===key}" data-action="settings-tab" data-arg="${key}">${label}</button>`).join("")}</div>
+      ${body.join("")}</div></section>`;
   }
 
   function marginText(value) {
@@ -1829,7 +1803,7 @@
 
   function economyFormula() {
     return `<div class="calc-formulas"><p><b>FCA, ₽/м²</b> = отпускная цена без НДС − доставка без НДС на м².</p>
-      <p><b>Рентабельность, %</b> = (FCA − себестоимость с тарой) / себестоимость с тарой × 100.</p></div>`;
+      <p><b>Рентабельность, %</b> = прибыль / полная себестоимость с доставкой × 100.</p></div>`;
   }
 
   function clientAccent(index) {
@@ -1851,13 +1825,13 @@
         <p class="empty-clients">Сначала выберите переработчиков стекла.</p>
       </div></section>`;
     }
-    const subCols = 3;
+    const subCols = 4;
     const headClients = clients.map((name, index) => {
       const place = deliveryPlace(name, record.deliveries[name] || defaultDelivery(name)) || "Точка не указана";
       return `<th class="client-head" colspan="${subCols}" style="--client-accent:${clientAccent(index)}"><b>${esc(name)}</b><small>${esc(place)}</small></th>`;
     }).join("");
-    const subHeads = clients.map(() => `<th class="sub-head">FCA, ₽/м²</th><th class="sub-head">Рентабельность, %</th><th class="sub-head group-end">Прибыль, ₽</th>`).join("");
-    const totals = clients.map(() => ({ fcaSum: 0, area: 0, marginSum: 0, profit: 0, complete: true, ok: true }));
+    const subHeads = clients.map(() => `<th class="sub-head">FCA, ₽/м²</th><th class="sub-head">Рентабельность, %</th><th class="sub-head">Выручка, ₽</th><th class="sub-head group-end">Прибыль, ₽</th>`).join("");
+    const totals = clients.map(() => ({ fcaSum: 0, area: 0, costSum: 0, revenue:0, hasRevenue:true, profit: 0, complete: true, ok: true }));
     const body = record.lines.map((line, lineIndex) => {
 
       const cells = clients.map((name, index) => {
@@ -1866,15 +1840,16 @@
           totals[index].fcaSum += calc.fca * calc.area;
           totals[index].area += calc.area;
         } else totals[index].ok = false;
+        if (calc.revenue == null) totals[index].hasRevenue=false; else totals[index].revenue+=calc.revenue;
         if (calc.margin == null) totals[index].complete = false;
         else {
-          totals[index].marginSum += calc.margin * calc.area;
+          totals[index].costSum += calc.cost * calc.area;
           totals[index].profit += calc.profit * calc.area;
         }
         const fca = calc.fca == null
-          ? `<span class="reason">не рассчитано</span>`
+          ? `<span class="reason">${esc(calc.logistics.ok ? "Нет цены" : calc.logistics.reason)}</span>`
           : metricStack(money(calc.fca), "₽/м²", "fca-val");
-        return `<td class="num-cell">${fca}</td><td class="num-cell">${marginText(calc.margin)}</td><td class="num-cell group-end">${calc.profit == null ? "—" : money(calc.profit * calc.area)}</td>`;
+        return `<td class="num-cell">${fca}</td><td class="num-cell">${marginText(calc.margin)}</td><td class="num-cell">${money(calc.revenue)}</td><td class="num-cell group-end">${calc.profit == null ? "—" : money(calc.profit * calc.area)}</td>`;
       }).join("");
       return `<tr>
         <td class="col-product">
@@ -1888,7 +1863,7 @@
     const foot = totals.map((item) => {
       const avgFca = item.ok && item.area ? item.fcaSum / item.area : null;
       const complete = item.complete && item.ok && item.area > 0;
-      return `<td class="num-cell">${avgFca == null ? "—" : money(avgFca)}</td><td class="num-cell">${complete ? marginText(item.marginSum/item.area) : "—"}</td><td class="num-cell group-end">${complete ? money(item.profit) : "—"}</td>`;
+      return `<td class="num-cell">${avgFca == null ? "—" : money(avgFca)}</td><td class="num-cell">${complete ? marginText(item.profit/item.costSum) : "—"}</td><td class="num-cell">${item.hasRevenue?money(item.revenue):"—"}</td><td class="num-cell group-end">${complete ? money(item.profit) : "—"}</td>`;
     }).join("");
     return `<section class="card econ"><div class="card-body">
       <p class="econ-kicker">Экономика позиций</p>
@@ -1902,6 +1877,7 @@
         <tfoot><tr><td class="col-product">Итого · ${record.lines.length} поз.</td>${foot}</tr></tfoot>
       </table></div>
       ${economyFormula()}
+      <details class="fold"><summary>Ставки этого согласования</summary><div class="fold-body">Стекло 4 мм — ${money(params(record).glass)} ₽/м² · тара 4 мм — ${money(params(record).packaging)} ₽/м² · покрытие — ${money(params(record).coating)} ₽/м²</div></details>
     </div></section>`;
   }
 
@@ -1988,8 +1964,8 @@
     record.clients.forEach((name) => {
       const delivery = record.deliveries[name];
       const spec = tariffLookup(name, delivery);
-      if (!deliveryPlace(name, delivery) || spec.reason?.includes("не выбраны") || spec.reason?.includes("нужна станция") || spec.reason?.includes("нужен город")) {
-        errors.push(spec.reason || `${name}: укажите точку доставки.`);
+      if (spec.missing || (delivery?.mode !== "pickup" && !params(record).loads[delivery?.mode])) {
+        errors.push(spec.reason || `${name}: укажите загрузку транспорта.`);
       }
     });
     record.lines.forEach((line, index) => {
@@ -2061,10 +2037,10 @@
   function ensureDelivery(record, name) {
     const currentDelivery = record.deliveries[name] || defaultDelivery(name);
     const branches = clients[name]?.branches || [];
-    const kind = currentDelivery.mode === "rail" ? "station" : "city";
+    const kind = isRail(currentDelivery.mode) ? "station" : "city";
     const allowed = branches.filter((item) => item.kind === kind);
     if (!allowed.some((item) => item.id === currentDelivery.pointId)) currentDelivery.pointId = allowed[0]?.id || "";
-    currentDelivery.place = currentDelivery.mode === "rail"
+    currentDelivery.place = isRail(currentDelivery.mode)
       ? (allowed.find((item) => item.id === currentDelivery.pointId)?.label || "")
       : (clientCity(name) || allowed[0]?.label || "");
 
@@ -2104,6 +2080,12 @@
     if (!node) return;
     const action = node.dataset.action;
     const value = readArg(node);
+    if (action === "settings-tab") {ui.settingsTab=value; render();return;}
+    if (action === "restore-rate" && ui.page==="editor") {
+      const delivery=ui.editing.deliveries[value];
+      delete delivery.routeRates[routeKey(value,delivery)];
+      ui.dirty=true;render();return;
+    }
     if (action === "select-line") {
       if (event.target.closest("input, select, button, textarea, details")) return;
       const host = working();
@@ -2131,7 +2113,7 @@
     if (action === "transport-sheet" && Object.hasOwn(transportTabs,value)) { ui.transportSheet = value; render(); return; }
     if (action === "tab") {
       ui.page = "registry";
-      ui.tab = ["prices-vat", "prices-net", "logistics", "prices"].includes(value) ? value : "agreements";
+      ui.tab = ["prices-vat", "prices-net", "logistics", "prices", "economics"].includes(value) ? value : "agreements";
       render();
       return;
     }
@@ -2254,7 +2236,7 @@
     const created = lineDraft("Standart ST Plus", listId, { area: "", price: "", format: "3210 × 2550 мм", basePrice: publishedPrice("Standart ST Plus", listId, "6") });
     ui.editing = {
       number: `ЦР-${String(max + 1).padStart(4, "0")}`,
-      owner, objectId: "", priceListId: listId,
+      owner, objectId: "", priceListId: listId, economics:deepCopy(state.economicDefaults || defaults),
       start: "2026-12-01", due: "2027-03-31", comment: "",
       clients: [], participants: [], deliveries: {},
       status: "Новое", revision: 1, periodLocked: false, isNew: true, extension: null,
@@ -2307,7 +2289,7 @@
     if (!record || !canDecide()) return toast("Решение доступно руководителю");
     record.status = "Утверждено";
     record.unseenByApprover = false;
-    record.lines.forEach((line) => { line.frozenNet = netOf(numOrNull(line.price), listOf(record).withVat); });
+    record.lines.forEach((line) => { line.frozenNet = netOf(numOrNull(line.price), listOf(record).withVat, params(record).vatPercent ?? 22); });
     record.history = record.history || [];
     record.history.unshift({ at: nowLabel(), title: "Цена утверждена", text: `${roleLabel()} · редакция ${record.revision || 1}` });
     save();
@@ -2490,12 +2472,12 @@
     if (target.dataset.lineType && record) {
       const line = record.lines.find((item) => item.id === target.dataset.lineType);
       const next = Object.keys(products).find((name) => products[name].type === target.value);
-      if (line && next) { line.product = next; line.thickness = products[next].thickness; line.basePrice = publishedPrice(next, record.priceListId, line.thickness); }
+      if (line && next) { delete line.coated; line.product = next; line.thickness = products[next].thickness; line.basePrice = publishedPrice(next, record.priceListId, line.thickness); }
       ui.dirty = true; render(); return;
     }
     if (target.dataset.lineProduct && record) {
       const line = record.lines.find((item) => item.id === target.dataset.lineProduct);
-      if (line) { line.product = target.value; line.thickness = products[target.value].thickness; line.basePrice = publishedPrice(target.value, record.priceListId, line.thickness); }
+      if (line) { delete line.coated; line.product = target.value; line.thickness = products[target.value].thickness; line.basePrice = publishedPrice(target.value, record.priceListId, line.thickness); }
       ui.dirty = true; render(); return;
     }
     if (target.dataset.lineThickness && record) {
@@ -2525,14 +2507,35 @@
       const delivery = host.deliveries[target.dataset.place];
       delivery.place = target.value;
       const branch = Object.entries(clients).filter(([name,c])=>name === target.dataset.place || c.parent === target.dataset.place)
-        .flatMap(([,c])=>c.branches || []).find(b=>b.label === target.value && b.kind === (delivery.mode === "rail" ? "station" : "city"));
+        .flatMap(([,c])=>c.branches || []).find(b=>b.label === target.value && b.kind === (isRail(delivery.mode) ? "station" : "city"));
       delivery.pointId = branch?.id || "";
       if (record) ui.dirty = true; else save();
       render(); return;
     }
-    if (target.dataset.cost && record) {
-      const line = record.lines.find(l=>l.id === target.dataset.cost);
-      line.productionCost = numOrNull(target.value);
+    if (target.dataset.routeRate && record) {
+      const name=target.dataset.routeRate, delivery=record.deliveries[name];
+      const key=routeKey(name,delivery), rate=numOrNull(target.value);
+      if (target.validity.badInput || (rate!=null && rate<0)) {render();return toast("Введите неотрицательный тариф");}
+      delivery.routeRates ||= {};
+      if (rate==null) delete delivery.routeRates[key]; else delivery.routeRates[key]=rate;
+      ui.dirty=true;render();return;
+    }
+    if ((target.dataset.param || target.dataset.pack) && ui.page==="registry" && ui.tab==="economics" && (canManage() || canDecide())) {
+      const settings=state.economicDefaults ||= deepCopy(defaults);
+      if (target.dataset.pack) settings.packed[target.dataset.pack] = target.checked;
+      else {
+        const [group,key] = target.dataset.param.split(".");
+        const v=numOrNull(target.value);
+        if (group==="loads" && v===null) settings.loads[key]=null;
+        else if (v===null || v<0 || (key && v===0)) {render();return toast("Проверьте значение параметра");}
+        else if (key) settings[group][key]=v;
+        else settings[group]=v;
+      }
+      save();render();toast("Сохранено для новых согласований");return;
+    }
+    if (target.dataset.coated && record) {
+      const line = record.lines.find(l=>l.id === target.dataset.coated);
+      line.coated = target.checked;
       ui.dirty = true; render(); return;
     }
     if (target.dataset.deliveryMode) {
@@ -2647,10 +2650,10 @@
       return `<tr><td>${esc(line.product)}<br>${esc(line.thickness)} мм · ${esc(line.format)}</td><td class="num">${qty(line.area)}</td><td class="num">${money(line.basePrice)}</td><td class="num">${money(line.price)}</td><td class="num">${money(offerNet(line, record))}</td><td class="num">${line.approved ? money(line.approved) : "—"}</td></tr>`;
     }).join("");
     const economyRows = internal ? record.lines.flatMap((line) => record.clients.map((name) => {
-      const result = lineTotal(line, record, name).logistics;
+      const result = economyOf(line, record, name).logistics;
       const basis = basisOf(line, record);
       const fca = result.ok && basis.net != null ? basis.net - result.perM2 : null;
-      return `<tr><td>${esc(line.product)}</td><td>${esc(name)}</td><td>${esc(record.deliveries[name]?.selectedPlant || clients[name]?.plant || "Не указана")}</td><td>${esc(deliveryPlace(name, record.deliveries[name]) || "—")}</td><td>${esc(result.mode || transportLabels[record.deliveries[name]?.mode] || "—")}</td><td class="num">${result.ok ? `${money(result.tariff)} ${esc(result.unit)}` : "нет записи"}</td><td class="num">${result.ok ? qty(result.load) : "—"}</td><td class="num">${result.ok ? money(result.perM2) : esc(result.reason)}</td><td class="num">${fca == null ? "не рассчитано" : money(fca)}</td></tr>`;
+      return `<tr><td>${esc(line.product)}</td><td>${esc(name)}</td><td>${esc(record.deliveries[name]?.selectedPlant || clients[name]?.plant || "Не указана")}</td><td>${esc(deliveryPlace(name, record.deliveries[name]) || "—")}</td><td>${esc(result.mode || transportLabels[record.deliveries[name]?.mode] || "—")}</td><td class="num">${result.ok ? `${money(result.tariff)} ${esc(result.unit)}` : "нет записи"}</td><td class="num">${result.ok && result.load != null ? qty(result.load) : "—"}</td><td class="num">${result.ok ? money(result.perM2) : esc(result.reason)}</td><td class="num">${fca == null ? "не рассчитано" : money(fca)}</td></tr>`;
     })).join("") : "";
     const title = internal ? "Внутренний экземпляр" : "Документ для клиента";
     const heading = internal ? `Согласование проектной цены № ${esc(record.number)}` : `Проектная цена № ${esc(record.number)}`;
