@@ -102,7 +102,16 @@
     .econ-matrix tfoot td{background:#f8fafb;font-weight:700;border-top:1px solid var(--line)}
     .econ-matrix tfoot .col-product{background:#f8fafb}
     .econ-matrix .empty-clients{padding:18px;color:var(--muted)}
-    .delivery-list{display:grid;gap:8px;margin-top:8px}.delivery-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.delivery-row .select{width:auto;min-width:150px}
+    .delivery-list{display:grid;margin-top:8px;container-type:inline-size}
+    .delivery-row{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));align-items:end;gap:12px;padding:12px 0}
+    .delivery-row + .delivery-row{border-top:1px solid var(--line-soft)}
+    .delivery-client{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+    .delivery-client .chip{justify-self:start;max-width:100%}
+    .delivery-client>span:not(.chip),.delivery-row label{color:var(--muted);font-size:13px}
+    .delivery-row .select{width:100%;min-width:0;color:var(--ink);font-size:14px}
+    @container (max-width:640px){.delivery-row{grid-template-columns:repeat(2,minmax(0,1fr))}.delivery-client{grid-column:1/-1}}
+    @container (max-width:310px){.delivery-row{grid-template-columns:minmax(0,1fr)}}
+
     .fold{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fff}.fold>summary{cursor:pointer;padding:10px 12px;font-weight:650}.fold .fold-body{padding:0 12px 12px}
     .ro{display:grid;gap:2px;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#f8fafb}.ro b{font-size:14px}
     .mini{color:var(--muted);font-size:12px;font-weight:400}
@@ -130,8 +139,6 @@
       .grid-3:has(#object), .grid-3:has(.ro.span-2) { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); align-items:end }
       .grid-3 .ro.span-2 { grid-column:auto }
       .card:has(.ms-list) { overflow:visible }
-      .delivery-row { display:grid; grid-template-columns:minmax(150px,270px) minmax(150px,190px) minmax(100px,1fr); gap:10px }
-      .delivery-row .chip { justify-self:start }
       .table-wrap :is([data-line-type],[data-line-product],[data-line-format]) { min-width:136px }
       .table-wrap :is([data-line-area],[data-line-price],[data-approved]) { min-width:90px }
       .econ-matrix :is(th,td) { padding:10px 9px }
@@ -140,9 +147,6 @@
         .page-head .actions { margin-top:2px }
         .card-head { flex-wrap:wrap; gap:4px 12px }
         .grid-3:has(#object), .grid-3:has(.ro.span-2) { display:grid; grid-template-columns:minmax(0,1fr); gap:10px }
-        .delivery-row { grid-template-columns:minmax(0,1fr) auto; padding:8px 0; border-bottom:1px solid var(--line-soft) }
-        .delivery-row .chip { grid-column:1/-1 }
-        .delivery-row .select { min-width:0 }
         .econ-matrix .col-product { position:static; min-width:155px }
       }
     }
@@ -155,7 +159,6 @@
       .card-head { padding:14px 12px 0 }
       .page-head h1 { font-size:23px }
     }
-  .delivery-row .field { max-width:250px }
     [data-cost]{min-width:105px}
     .vat-options{display:inline-flex;gap:4px}.vat-options [aria-pressed="true"]{background:var(--teal-700);color:white;border-color:var(--teal-700)}
   .matrix .price-group th { background:var(--teal-50); color:var(--teal-700); text-align:left; }
@@ -1745,10 +1748,10 @@
       const plantLabel = choosePlant ? `<label class="field">Площадка отгрузки<select class="select" data-shipping-plant="${esc(name)}">${options([["","Выберите площадку"], ...Object.keys(logisticsCatalog.auto[0].plants).map(p=>[p,p])], plant)}</select></label>` : `<small class="muted">Площадка отгрузки · ${esc(plant || "Не указана")}</small>`;
       const point = editable && delivery.mode === "rail" ? `<label class="field">${pointLabel}<select class="select" data-place="${esc(name)}">${options([["","Выберите точку"], ...points.map(b=>[b.label,b.label])], delivery.place)}</select></label>` : `<span>${pointLabel}: ${esc(place || "Не указан")}</span>`;
       const chip = `<span class="chip">${esc(name)}${editable ? `<button type="button" data-action="remove-client" data-arg="${arg(name)}" aria-label="Убрать ${esc(name)}">×</button>` : ""}</span>`;
-      if (!editable) return `<div class="delivery-row">${chip}<span class="mini">${esc(transportLabels[delivery.mode] || "")}</span><div class="field">${point}${plantLabel}</div></div>`;
-      return `<div class="delivery-row">${chip}
-        <select class="select" data-delivery-mode="${esc(name)}">${options([["truck", "Фура"], ["jumbo", "Джамбо"], ["rail", "Железная дорога"]], delivery.mode)}</select>
-        <div class="field">${point}${plantLabel}</div></div>`;
+      const transport = editable
+        ? `<label class="field">Транспорт<select class="select" data-delivery-mode="${esc(name)}">${options([["truck","Фура"],["jumbo","Джамбо"],["rail","Железная дорога"]], delivery.mode)}</select></label>`
+        : `<span>${esc(transportLabels[delivery.mode] || "—")}</span>`;
+      return `<div class="delivery-row"><div class="delivery-client">${chip}${point}</div>${transport}${plantLabel}</div>`;
     }).join("");
     return `<div class="delivery-list">${rows}</div>`;
   }
