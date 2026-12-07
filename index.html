@@ -1796,11 +1796,12 @@
     const mode = ui.exampleMode || "truck";
     const coated = ui.exampleCoated ?? true;
     const parts = productionParts(settings, thickness, mode, coated);
+    const factor = settings.factors[thickness].toLocaleString("ru-RU");
     return `<section class="cost-example"><h3>Пример расчёта на 1 м²</h3>
       <div class="settings-grid"><label class="field">Толщина, мм<select class="select" id="example-thickness">${options(THICKNESS.map(t=>[t,t]),thickness)}</select></label>
       <label class="field">Способ отгрузки<select class="select" id="example-mode">${options(Object.entries(transportLabels),mode)}</select></label>
       <label><input id="example-coated" type="checkbox" ${coated?"checked":""}> С покрытием</label></div>
-      <p>Стекло ${money(parts.glass)} + тара ${money(parts.packaging)} + покрытие ${money(parts.coating)}</p>
+      <p>Стекло · ${money(settings.glass)} × ${factor} = ${money(parts.glass)} ₽/м²<br>Тара · ${settings.packed[mode] ? `${money(settings.packaging)} × ${factor} = ${money(parts.packaging)} ₽/м²` : "0 ₽/м² (отгрузка без тары)"}<br>Покрытие · ${money(parts.coating)} ₽/м²</p>
       <strong>Итого до доставки: <output>${money(parts.total)} ₽/м²</output></strong></section>`;
   }
   function auditSetting(label,before,after) {
@@ -1815,8 +1816,8 @@
     const fieldNumber=(label,key,value)=>`<label class="field">${label}<input id="param-${key}" class="input" type="number" step="any" min="0" data-param="${key}" value="${value ?? ""}" ${editable?"":"readonly"}></label>`;
     const body = [];
     if (tab==="cost") {
-      body.push(`<div class="settings-grid">${fieldNumber("Базовое прозрачное стекло, 4 мм, ₽/м²","glass",m.glass)}${fieldNumber("Тара для 4 мм, ₽/м²","packaging",m.packaging)}${fieldNumber("Покрытие, ₽/м²","coating",m.coating)}</div>`);
-      body.push(`<h3>Коэффициенты толщины</h3><div class="factor-grid">${THICKNESS.map(t=>fieldNumber(t+" мм","factors."+t,m.factors[t])).join("")}</div>`);
+      body.push(`<div class="settings-grid">${fieldNumber("Базовая ставка стекла (4 мм), ₽/м²","glass",m.glass)}${fieldNumber("Тара для 4 мм, ₽/м²","packaging",m.packaging)}${fieldNumber("Покрытие, ₽/м²","coating",m.coating)}</div>`);
+      body.push(`<h3>Коэффициенты для пересчёта по толщине</h3><p>В каждой позиции базовые ставки стекла и тары умножаются на коэффициент выбранной толщины. Тара учитывается по способу отгрузки, покрытие — по продукту.</p><div class="factor-grid">${THICKNESS.map(t=>fieldNumber(t+" мм","factors."+t,m.factors[t])).join("")}</div>`);
       body.push(costExample(m));
     } else if (tab==="load") {
       body.push(`<table class="load-settings"><thead><tr><th>Отгрузка</th><th>Загрузка для 4 мм, м²</th><th>С тарой</th></tr></thead><tbody>${Object.entries(transportLabels).map(([key,title])=>`<tr><th scope="row">${title}</th><td>${key==="pickup"?"—":`<input id="param-loads.${key}" aria-label="Загрузка: ${title}" class="input" type="number" min="0" step="any" placeholder="Не задана" data-param="loads.${key}" value="${m.loads[key] ?? ""}" ${editable?"":"readonly"}>`}</td><td><input aria-label="С тарой: ${title}" type="checkbox" data-pack="${key}" ${m.packed[key]?"checked":""} ${editable?"":"disabled"}></td></tr>`).join("")}</tbody></table>`);
